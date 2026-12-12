@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 0 124 124" role="img" aria-label="regadio">
+  <title>regadio</title>
+  <defs>
+    <clipPath id="regadio-wave">
+      <path d="M0 0 H128 V96 C108 82 88 112 64 98 C40 84 22 110 0 98 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 4)" clip-path="url(#regadio-wave)">
+    <g transform="translate(23.3 0) skewX(-20)" fill="#FFFFFF">
+      <!-- surco 1: sólido -->
+      <rect x="22" y="22" width="22" height="96" rx="3"/>
+      <!-- surco 2: se disuelve desde 3/4 -->
+      <rect x="53" y="42" width="22" height="76" rx="3"/>
+      <rect x="53" y="34" width="6" height="6" rx="1.2"/>
+      <rect x="61" y="34" width="6" height="6" rx="1.2"/>
+      <rect x="69" y="34" width="6" height="6" rx="1.2"/>
+      <rect x="53" y="26" width="6" height="6" rx="1.2"/>
+      <rect x="69" y="26" width="6" height="6" rx="1.2"/>
+      <rect x="61.5" y="18.5" width="5" height="5" rx="1"/>
+      <rect x="55" y="12" width="4" height="4" rx="0.8"/>
+      <!-- surco 3: se disuelve desde la mitad -->
+      <rect x="84" y="58" width="22" height="60" rx="3"/>
+      <rect x="84" y="50" width="6" height="6" rx="1.2"/>
+      <rect x="92" y="50" width="6" height="6" rx="1.2"/>
+      <rect x="100" y="50" width="6" height="6" rx="1.2"/>
+      <rect x="84" y="42" width="6" height="6" rx="1.2"/>
+      <rect x="92" y="42" width="6" height="6" rx="1.2"/>
+      <rect x="100" y="42" width="6" height="6" rx="1.2"/>
+      <rect x="92" y="34" width="6" height="6" rx="1.2"/>
+      <rect x="100" y="34" width="6" height="6" rx="1.2"/>
+      <rect x="84" y="26" width="6" height="6" rx="1.2"/>
+      <rect x="100" y="26" width="6" height="6" rx="1.2"/>
+      <rect x="92.5" y="18.5" width="5" height="5" rx="1"/>
+      <rect x="102" y="11" width="4" height="4" rx="0.8"/>
+    </g>
+  </g>
+</svg>
