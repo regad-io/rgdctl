@@ -78,15 +78,129 @@ rgdctl nodes list --json
 rgdctl nodes command gpu-1 rescan --route <route-id>
 ```
 
-| Command | What it does |
-|---|---|
-| `login`, `whoami` | Save a profile and check who the token is (organization, role, scopes). |
-| `keys create \| list \| revoke` | Enrollment keys. `create` supports `--ephemeral`, `--reusable`, `--max-uses`, `--expires`, `--tag`, `-o secret`. |
-| `nodes list \| get \| revoke \| command` | Your fleet. Nodes can be referred to by name or id. |
+## Usage
 
-Credentials: `ACEQUIA_SERVER` and `ACEQUIA_TOKEN` take precedence over profiles, which live in
-`~/.config/rgdctl/config.json` (mode 0600). The server must be `https` (plain `http` only for localhost).
-Exit codes: 0 ok · 1 error · 2 usage · 3 credentials or permission · 4 not found · 5 cannot connect.
+```
+rgdctl [--profile NAME] [--json] <command> [options]
+```
+
+Options can go before or after the arguments (`rgdctl nodes get gpu-1 --json`).
+
+### Global options
+
+| Option | What it does |
+|---|---|
+| `--json` | Machine-readable output. Results go to stdout as JSON; errors go to stderr as `{"error":{"code","message","exit_code"}}`. |
+| `--profile NAME` | Use the saved profile `NAME` instead of the current one (also `RGDCTL_PROFILE`). |
+
+### Environment variables
+
+| Variable | What it does |
+|---|---|
+| `ACEQUIA_SERVER` | URL of your acequia server (`https://…`). Overrides the profile. |
+| `ACEQUIA_TOKEN` | API token (`rgd_a_…`). Overrides the profile. With both variables set, no file is read or written. |
+| `RGDCTL_PROFILE` | Name of the profile to use, same as `--profile`. |
+| `RGDCTL_CONFIG` | Path of the profiles file (default `~/.config/rgdctl/config.json`). |
+| `RGDCTL_ALLOW_INSECURE` | `1` allows a plain `http://` server on a trusted network. Without it only `https://` and localhost are accepted, so the token never travels in clear text. |
+
+### `rgdctl login`
+
+Saves a server and token as a profile, after checking them with the server (nothing is saved if the server rejects the token).
+It then shows who the token is and warns if it is an admin token. The first profile becomes the current one.
+
+| Option | What it does |
+|---|---|
+| `--server URL` | acequia URL. Defaults to `ACEQUIA_SERVER`. |
+| `--token-stdin` | Read the token from standard input. Without it, the token is read from `ACEQUIA_TOKEN`. It is never accepted as an argument, so it does not end up in your shell history. |
+| `--name NAME` | Profile name (default: `--profile`, or `default`). |
+| `--no-verify` | Save without checking with the server. |
+
+### `rgdctl whoami`
+
+Shows what the current credentials are: the server and where the credentials come from (environment or profile), the kind
+(`api_token`), the organization with its plan, the role and the token scopes.
+
+### `rgdctl keys`
+
+Enrollment keys (`rgd_k_…`) are what a node presents once to join. A node that enrolls then gets its own token.
+
+**`rgdctl keys create`** creates a key and prints its secret. **The secret is shown only now**; acequia keeps just its hash.
+
+| Option | What it does |
+|---|---|
+| `--name NAME` | A label to recognize the key (default `rgdctl-<date>`). |
+| `--ephemeral` | The nodes enrolled with this key are ephemeral (autoscaled or short-lived machines): their names can be recycled. |
+| `--reusable` | The key can enroll several nodes. Without it, the key is single-use. |
+| `--max-uses N` | Maximum number of nodes that can use the key. Only for `--reusable` keys (a single-use key always allows 1); `0` means no limit. |
+| `--expires WHEN` | When the key stops working: a duration (`1h`, `36h`, `7d`) or a date (`2026-12-31T00:00:00Z`). If omitted, the server applies its default (30 days). Reusable keys have a server-side maximum (90 days by default). |
+| `--tag TAG` | A label the enrolled nodes inherit; routes are assigned to nodes by label. Repeatable or comma-separated (`--tag gpu --tag eu` or `--tag gpu,eu`). |
+| `-o FORMAT` | `table` (default): a summary plus the secret. `json`: same as `--json`. `secret`: **only** the secret on stdout, for `KEY=$(…)`. |
+
+**`rgdctl keys list`** lists the keys of your organization: id, name, prefix, state (`activa` active, `vencida` expired,
+`agotada` used up, `revocada` revoked), uses (`used/max`), ephemeral and expiry. It never shows secrets.
+
+**`rgdctl keys revoke <id>`** revokes a key so that no new node can use it.
+
+| Option | What it does |
+|---|---|
+| `--revoke-nodes` | Also revokes the live nodes that already enrolled with this key. Use it if the key leaked: revoking only the key does not affect nodes that already joined, because each one has its own token. |
+
+### `rgdctl nodes`
+
+Wherever a command takes `<node>`, you can pass the node's **name** or its **id**. A name must be unique among live nodes.
+
+**`rgdctl nodes list`** lists your nodes: id, name, state (`online`, `offline`, `revoked`), tags, agent version, config
+(`applied/desired` version, marked if the node rejected it) and last heartbeat.
+
+| Option | What it does |
+|---|---|
+| `--tag TAG` | Only nodes that have **all** the given tags. Repeatable. |
+| `--state STATE` | `online`, `offline` or `revoked`. By default, every node except the revoked ones. |
+
+**`rgdctl nodes get <node>`** shows one node in detail: state, tags, host, provider and region, agent version and update
+channel, applied and desired configuration (and why the node rejected it, if it did), last heartbeat and how many routes it runs.
+
+**`rgdctl nodes revoke <node>`** revokes a node: it can no longer connect, and the routes only it was running are reassigned to another matching node when there is one. It cannot be undone.
+
+| Option | What it does |
+|---|---|
+| `--yes` | Required confirmation. Without it, nothing happens. |
+
+**`rgdctl nodes command <node> <action> --route <id>`** sends a command to a node. The node runs it and reports the result;
+a command that is not picked up within 24 hours expires.
+
+| Parameter | What it does |
+|---|---|
+| `<action>` | `rescan`: the node looks at the route's source again. For a folder route it walks the folder and queues every file (already replicated ones are skipped or overwritten according to the route's `skip_existing`); for a bucket-polling route it forgets which objects it had already seen, so the next poll considers them all. `pause`: the node stops processing the route. `resume`: it starts again. |
+| `--route ID` | **Required.** The id of the route the action applies to. |
+
+### Other commands
+
+`rgdctl version` prints the version. `rgdctl help` prints the summary of commands.
+
+### Credentials and exit codes
+
+`ACEQUIA_SERVER` and `ACEQUIA_TOKEN` take precedence over profiles. Profiles live in the config file with mode `0600`
+(`rgdctl` refuses to read one that other users can read). `rgdctl` does not follow redirects, so the token is never sent to
+another host.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Success |
+| 1 | Error from the server or an internal error |
+| 2 | Wrong usage (unknown option, missing argument, invalid value) |
+| 3 | Missing or invalid credentials, or not allowed (the token lacks the permission) |
+| 4 | Not found |
+| 5 | Cannot connect to the server |
+
+## API token scopes
+
+| Scope | Allows |
+|---|---|
+| `read` | See nodes, routes, activity and sync. |
+| `operate` | Also send commands to nodes. |
+| `admin` | Also edit configuration, create and revoke keys and tokens, and revoke nodes. |
+| `enroll` | For pipelines that only enroll nodes: read, plus create enrollment keys that are ephemeral, single-use and valid at most 24 hours. Nothing else. It must expire and cannot be combined with other scopes. |
 
 ## Status
 
