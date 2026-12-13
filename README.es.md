@@ -159,7 +159,7 @@ configuración (versión `aplicada/deseada`, marcada si el nodo la rechazó) y �
 | `--state ESTADO` | `online`, `offline` o `revoked`. Por defecto, todos menos los revocados. |
 
 **`rgdctl nodes get <nodo>`** muestra un nodo en detalle: estado, etiquetas, host, proveedor y región, versión y canal del
-agente, configuración aplicada y deseada (y por qué la rechazó el nodo, si lo hizo), último latido y cuántas rutas ejecuta.
+agente, configuración aplicada y deseada (y por qué la rechazó el nodo, si lo hizo), último latido y cuántas rutas ejecuta. Si el nodo tiene identidades age para credenciales selladas, imprime también sus huellas (`identidades:`).
 
 **`rgdctl nodes revoke <nodo>`** revoca un nodo: ya no puede conectarse, y las rutas que solo él ejecutaba pasan a otro nodo que coincida, si lo hay. No se puede deshacer.
 
@@ -174,6 +174,28 @@ resultado; un comando que no se recoge en 24 horas caduca.
 |---|---|
 | `<acción>` | `rescan`: el nodo vuelve a mirar el origen de la ruta. En una ruta de carpeta recorre la carpeta y encola cada archivo (los ya replicados se omiten o se sobrescriben según el `skip_existing` de la ruta); en una ruta de sondeo de bucket olvida qué objetos ya había visto, y el siguiente sondeo los considera todos. `pause`: el nodo deja de procesar la ruta. `resume`: la retoma. |
 | `--route ID` | **Obligatorio.** El id de la ruta a la que se aplica la acción. |
+
+### `rgdctl credential-keys`
+
+Las **llaves de credenciales** de la organización son las llaves públicas age para las que se [sellan](https://docs.regad.io/es/concepts/sealed-credentials/) las credenciales de los endpoints. Este comando gestiona solo las llaves **públicas** y su huella: la identidad privada vive en tus nodos y nunca llega a acequia (`add` rechaza una identidad privada). Añadir y retirar requieren el scope `admin`; `list` lo lee cualquier token.
+
+**`rgdctl credential-keys list`** lista las llaves: id, etiqueta, tipo (`node` o `recovery`), huella, estado (`activa`, `retirada`), los endpoints sellados que la usan y cuántos nodos vivos reportan tener su identidad.
+
+**`rgdctl credential-keys add <age1…>`** registra una llave pública, por ejemplo una generada con `age-keygen`. También acepta la línea `# public key: age1…` que imprime `age-keygen`.
+
+| Opción | Qué hace |
+|---|---|
+| `--label TEXTO` | Una etiqueta para reconocer la llave (hasta 64 caracteres). |
+| `--kind TIPO` | `node` (por defecto): la identidad se pone en los nodos. `recovery`: la identidad se guarda fuera de los nodos. |
+
+**`rgdctl credential-keys retire <id|huella>`** deja de usar una llave para sellar. La huella se puede escribir con o sin espacios. No se puede deshacer, y acequia se niega si un endpoint sellado se quedaría sin ninguna llave activa.
+
+| Opción | Qué hace |
+|---|---|
+| `--yes` | Confirmación obligatoria. Sin ella no pasa nada. |
+| `--force` | La retira aunque deje endpoints sellados sin llave activa (por ejemplo, si la identidad se filtró). |
+
+Para rotar desde un pipeline: `add` de la llave nueva, vuelve a sellar los endpoints en el panel, pon la identidad nueva en los nodos y `retire` de la vieja. La huella que `nodes get` imprime en `identidades` es la que hay que comparar.
 
 ### Otros comandos
 
@@ -198,9 +220,9 @@ envía a otro host.
 
 | Scope | Permite |
 |---|---|
-| `read` | Ver nodos, rutas, actividad y sincronización. |
+| `read` | Ver nodos, rutas, actividad y sincronización, y listar las llaves de credenciales. |
 | `operate` | Además, enviar comandos a los nodos. |
-| `admin` | Además, editar configuración, crear y revocar llaves y tokens, y revocar nodos. |
+| `admin` | Además, editar configuración, crear y revocar llaves y tokens, añadir y retirar llaves de credenciales, y revocar nodos. |
 | `enroll` | Para pipelines que solo enrolan nodos: lee, y además crea llaves de enrolamiento efímeras, de un solo uso y de hasta 24 horas. Nada más. Debe vencer y no se combina con otros scopes. |
 
 ## Estado

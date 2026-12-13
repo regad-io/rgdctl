@@ -158,7 +158,7 @@ Wherever a command takes `<node>`, you can pass the node's **name** or its **id*
 | `--state STATE` | `online`, `offline` or `revoked`. By default, every node except the revoked ones. |
 
 **`rgdctl nodes get <node>`** shows one node in detail: state, tags, host, provider and region, agent version and update
-channel, applied and desired configuration (and why the node rejected it, if it did), last heartbeat and how many routes it runs.
+channel, applied and desired configuration (and why the node rejected it, if it did), last heartbeat and how many routes it runs. If the node holds age identities for sealed credentials, it also prints their fingerprints (`identidades:`).
 
 **`rgdctl nodes revoke <node>`** revokes a node: it can no longer connect, and the routes only it was running are reassigned to another matching node when there is one. It cannot be undone.
 
@@ -173,6 +173,28 @@ a command that is not picked up within 24 hours expires.
 |---|---|
 | `<action>` | `rescan`: the node looks at the route's source again. For a folder route it walks the folder and queues every file (already replicated ones are skipped or overwritten according to the route's `skip_existing`); for a bucket-polling route it forgets which objects it had already seen, so the next poll considers them all. `pause`: the node stops processing the route. `resume`: it starts again. |
 | `--route ID` | **Required.** The id of the route the action applies to. |
+
+### `rgdctl credential-keys`
+
+The organization's **credential keys** are the age public keys that endpoint credentials are [sealed](https://docs.regad.io/concepts/sealed-credentials/) for. This command manages only the **public** keys and their fingerprint: the private identity lives on your nodes and never reaches acequia (`add` refuses a private identity). Add and retire need the `admin` scope; `list` reads like any token.
+
+**`rgdctl credential-keys list`** lists the keys: id, label, type (`node` or `recovery`), fingerprint, state (`activa` active, `retirada` retired), the sealed endpoints that use it and how many live nodes report holding its identity.
+
+**`rgdctl credential-keys add <age1…>`** registers a public key, for example one generated with `age-keygen`. It also accepts the line `# public key: age1…` that `age-keygen` prints.
+
+| Option | What it does |
+|---|---|
+| `--label TEXT` | A label to recognize the key (up to 64 characters). |
+| `--kind KIND` | `node` (default): the identity goes on the nodes. `recovery`: the identity is kept outside the nodes. |
+
+**`rgdctl credential-keys retire <id|fingerprint>`** stops using a key to seal. The fingerprint can be typed with or without spaces. It cannot be undone, and acequia refuses if a sealed endpoint would be left without any active key.
+
+| Option | What it does |
+|---|---|
+| `--yes` | Required confirmation. Without it, nothing happens. |
+| `--force` | Retire it even if that leaves sealed endpoints without an active key (for example, the identity leaked). |
+
+To rotate from a pipeline: `add` the new key, seal the endpoints again in the panel, put the new identity on the nodes and `retire` the old one. The fingerprint that `nodes get` prints under `identidades` is the one to compare.
 
 ### Other commands
 
@@ -197,9 +219,9 @@ another host.
 
 | Scope | Allows |
 |---|---|
-| `read` | See nodes, routes, activity and sync. |
+| `read` | See nodes, routes, activity and sync, and list the credential keys. |
 | `operate` | Also send commands to nodes. |
-| `admin` | Also edit configuration, create and revoke keys and tokens, and revoke nodes. |
+| `admin` | Also edit configuration, create and revoke keys and tokens, add and retire credential keys, and revoke nodes. |
 | `enroll` | For pipelines that only enroll nodes: read, plus create enrollment keys that are ephemeral, single-use and valid at most 24 hours. Nothing else. It must expire and cannot be combined with other scopes. |
 
 ## Status
