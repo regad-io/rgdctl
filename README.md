@@ -118,7 +118,7 @@ It then shows who the token is and warns if it is an admin token. The first prof
 ### `rgdctl whoami`
 
 Shows what the current credentials are: the server and where the credentials come from (environment or profile), the kind
-(`api_token`), the organization with its plan, the role and the token scopes.
+(`api_token`), the organization with its tier, the role and the token scopes.
 
 ### `rgdctl keys`
 

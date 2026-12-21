@@ -119,7 +119,7 @@ quién es el token y avisa si es de admin. El primer perfil queda como el actual
 ### `rgdctl whoami`
 
 Muestra cuáles son las credenciales actuales: el server y de dónde salen (entorno o perfil), el tipo (`api_token`), la
-organización con su plan, el rol y los scopes del token.
+organización con su nivel, el rol y los scopes del token.
 
 ### `rgdctl keys`
 
