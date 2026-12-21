@@ -175,6 +175,12 @@ resultado; un comando que no se recoge en 24 horas caduca.
 | `<acción>` | `rescan`: el nodo vuelve a mirar el origen de la ruta. En una ruta de carpeta recorre la carpeta y encola cada archivo (los ya replicados se omiten o se sobrescriben según el `skip_existing` de la ruta); en una ruta de sondeo de bucket olvida qué objetos ya había visto, y el siguiente sondeo los considera todos. `pause`: el nodo deja de procesar la ruta. `resume`: la retoma. |
 | `--route ID` | **Obligatorio.** El id de la ruta a la que se aplica la acción. |
 
+### `rgdctl billing`
+
+Muestra el nivel de la organización, el saldo de créditos y el uso del mes. Lo puede ejecutar cualquier rol (al token le basta con lectura). No recibe parámetros.
+
+Imprime el estado (`normal`, `saldo bajo`, margen de sobregiro o en pausa: no inician transferencias nuevas hasta recargar), el saldo y para cuántos días alcanza al ritmo actual, el nivel con sus límites y lo que se usa (nodos simultáneos, endpoints, historial), lo que falta para el siguiente nivel, el uso del mes por unidad (hora-nodo y objeto entregado, con lo gratis y el costo), el costo del mes y el proyectado, y los lotes de crédito (compra o cortesía, restante, vencimiento). Si la organización puede recargar, imprime también el monto mínimo y el sugerido; la recarga se hace en el panel. Con `--json` imprime la respuesta completa. Si el cobro está apagado en el server, dice `cobro apagado`.
+
 ### `rgdctl credential-keys`
 
 Las **llaves de credenciales** de la organización son las llaves públicas age para las que se [sellan](https://docs.regad.io/es/concepts/sealed-credentials/) las credenciales de los endpoints. Este comando gestiona solo las llaves **públicas** y su huella: la identidad privada vive en tus nodos y nunca llega a acequia (`add` rechaza una identidad privada). Añadir y retirar requieren el scope `admin`; `list` lo lee cualquier token.

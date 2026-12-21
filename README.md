@@ -174,6 +174,12 @@ a command that is not picked up within 24 hours expires.
 | `<action>` | `rescan`: the node looks at the route's source again. For a folder route it walks the folder and queues every file (already replicated ones are skipped or overwritten according to the route's `skip_existing`); for a bucket-polling route it forgets which objects it had already seen, so the next poll considers them all. `pause`: the node stops processing the route. `resume`: it starts again. |
 | `--route ID` | **Required.** The id of the route the action applies to. |
 
+### `rgdctl billing`
+
+Shows the organization's tier, credit balance and usage for the month. Any role can run it (the token only needs read access). It takes no parameters.
+
+It prints the state (`normal`, `saldo bajo` low balance, overdraft margin, or paused: no new transfers start until you top up), the balance and how many days it lasts at the current pace, the tier with its limits and what is in use (simultaneous nodes, endpoints, history), what is missing to reach the next tier, the month's usage per unit (node-hours and delivered objects, with the free allowance and cost), the month's cost and the projected cost, and the credit batches (purchase or courtesy, remaining, expiry). If the organization can top up it also prints the minimum and default amounts; topping up is done in the panel. With `--json` it prints the full response. If billing is off on the server it says `cobro apagado`.
+
 ### `rgdctl credential-keys`
 
 The organization's **credential keys** are the age public keys that endpoint credentials are [sealed](https://docs.regad.io/concepts/sealed-credentials/) for. This command manages only the **public** keys and their fingerprint: the private identity lives on your nodes and never reaches acequia (`add` refuses a private identity). Add and retire need the `admin` scope; `list` reads like any token.
